@@ -19,6 +19,9 @@ const usage = `capo: transpose chord sheets
 Reads from the file, or from standard input when no file is given.
 Add --flats or --sharps to choose how notes are spelled.`
 
+// warnings is where capo reports things worth knowing that are not part of the output.
+var warnings io.Writer = os.Stderr
+
 func readSheet(path string) (string, error) {
 	if path == "" || path == "-" {
 		data, err := io.ReadAll(os.Stdin)
@@ -63,6 +66,7 @@ func run(args []string, stdout io.Writer) error {
 		if key == "" {
 			return fmt.Errorf("no chords found")
 		}
+		warnKeyChanges(warnings, sheet)
 		if minor {
 			fmt.Fprintf(stdout, "%s minor\n", key)
 		} else {
@@ -79,6 +83,7 @@ func run(args []string, stdout io.Writer) error {
 		if key == "" {
 			return fmt.Errorf("no chords found")
 		}
+		warnKeyChanges(warnings, sheet)
 		fmt.Fprint(stdout, NumberSheet(sheet, key, minor))
 		return nil
 
@@ -118,6 +123,7 @@ func run(args []string, stdout io.Writer) error {
 		if minor != targetMinor {
 			return fmt.Errorf("the song is in %s %s, so pick a %s key", key, mode(minor), mode(minor))
 		}
+		warnKeyChanges(warnings, sheet)
 		fmt.Fprint(stdout, TransposeSheet(sheet, semitonesBetween(key, target), flats, sharps))
 		return nil
 	}

@@ -2,6 +2,8 @@
 package main
 
 import (
+	"fmt"
+	"io"
 	"regexp"
 	"strings"
 )
@@ -326,4 +328,74 @@ func NumberSheet(sheet, key string, minor bool) string {
 		})
 	}
 	return strings.Join(lines, "\n")
+}
+
+// KeyChange is a stretch of the song that fits a different key better than the song's own.
+type KeyChange struct {
+	Section int    // 1-based, counting blank-line-separated sections
+	Key     string // the key that section fits best, such as "D major"
+}
+
+// minSectionChords is how many chords a section needs before its key means anything.
+// Shorter sections, such as a two-chord tag, are too small to judge.
+const minSectionChords = 4
+
+// majorTonic is the tonic of the major key a detected key counts from (Am counts from C).
+func majorTonic(key string, minor bool) int {
+	if minor {
+		return (noteIndex[key] + 3) % 12
+	}
+	return noteIndex[key]
+}
+
+// keyFit is the share of the chords that belong to the major key with this tonic.
+func keyFit(chords []Chord, tonic int) float64 {
+	diatonic := map[int]bool{0: false, 2: true, 4: true, 5: false, 7: false, 9: true}
+	in := 0
+	for _, chord := range chords {
+		step := ((noteIndex[chord.Root]-tonic)%12 + 12) % 12
+		if wantMinor, ok := diatonic[step]; ok && wantMinor == chord.IsMinor() {
+			in++
+		}
+	}
+	return float64(in) / float64(len(chords))
+}
+
+// DetectKeyChanges splits the sheet at blank lines and reports each section that fits another
+// key clearly better than the key of the whole song. A section is only reported when it has
+// enough chords and the other key explains at least a quarter more of them.
+func DetectKeyChanges(sheet string) []KeyChange {
+	songKey, songMinor := DetectKey(chordsIn(sheet))
+	if songKey == "" {
+		return nil
+	}
+	songTonic := majorTonic(songKey, songMinor)
+	var changes []KeyChange
+	section := 0
+	for _, block := range regexp.MustCompile(`\n[ \t]*\n`).Split(sheet, -1) {
+		chords := chordsIn(block)
+		if len(chords) == 0 {
+			continue
+		}
+		section++
+		if len(chords) < minSectionChords {
+			continue
+		}
+		key, minor := DetectKey(chords)
+		if majorTonic(key, minor) == songTonic {
+			continue
+		}
+		if keyFit(chords, majorTonic(key, minor))-keyFit(chords, songTonic) >= 0.25 {
+			changes = append(changes, KeyChange{Section: section, Key: key + " " + mode(minor)})
+		}
+	}
+	return changes
+}
+
+// warnKeyChanges tells the user, on the error stream so a pipe stays clean, when the song
+// seems to change key.
+func warnKeyChanges(w io.Writer, sheet string) {
+	for _, c := range DetectKeyChanges(sheet) {
+		fmt.Fprintf(w, "capo: warning: section %d looks like %s, so the song may change key\n", c.Section, c.Key)
+	}
 }

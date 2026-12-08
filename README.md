@@ -73,13 +73,23 @@ Every major key has six chords that belong to it. capo scores each of the twelve
 
 It is a guess, and a good one for ordinary songs. A song that changes key halfway will confuse it; use `capo up` with a number then.
 
+## Songs that change key
+
+capo guesses one key for the whole song. To catch a song that lifts to a new key, it splits the sheet at blank lines and checks each section with at least four chords. If a section fits another key clearly better, capo prints a warning on standard error, so a pipe stays clean:
+
+```
+capo: warning: section 4 looks like D major, so the song may change key
+```
+
+It works for `key`, `to` and `numbers`. The sheet is still transposed as before; the warning only tells you to check the result. See `examples/modulates.txt`.
+
 ## Run the tests
 
 ```bash
 go test ./...
 ```
 
-They cover chord parsing, spelling, column alignment, key detection, Nashville numbers, ChordPro directives, and a round trip: up five semitones and back down gives the exact sheet you started with.
+They cover chord parsing, spelling, column alignment, key detection, key-change warnings, Nashville numbers, ChordPro directives, and a round trip: up five semitones and back down gives the exact sheet you started with.
 
 ## Why
 

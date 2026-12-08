@@ -282,3 +282,62 @@ func TestToCommandUpdatesKeyDirective(t *testing.T) {
 		t.Errorf("got:\n%s", out.String())
 	}
 }
+
+func TestKeyChangeIsReported(t *testing.T) {
+	data, err := os.ReadFile("examples/modulates.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := DetectKeyChanges(string(data))
+	if len(changes) == 0 {
+		t.Fatal("a song that lifts from C to D should be reported")
+	}
+	last := changes[len(changes)-1]
+	if last.Section != 4 || last.Key != "D major" {
+		t.Errorf("got %+v, want section 4 in D major", last)
+	}
+}
+
+func TestOrdinarySongHasNoKeyChange(t *testing.T) {
+	for _, file := range []string{"examples/song.txt", "examples/song.cho"} {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if changes := DetectKeyChanges(string(data)); len(changes) != 0 {
+			t.Errorf("%s: unexpected key change %+v", file, changes)
+		}
+	}
+	verses := "C F\nla\nAm G\nla\n\nC F\nla\nAm G\nla\n\nF G\nla\nC C\nla"
+	if changes := DetectKeyChanges(verses); len(changes) != 0 {
+		t.Errorf("repeated verses should not warn: %+v", changes)
+	}
+	if changes := DetectKeyChanges("just words"); changes != nil {
+		t.Errorf("no chords, no warning: %+v", changes)
+	}
+}
+
+func TestWarningGoesToTheErrorStreamNotTheOutput(t *testing.T) {
+	var warned, out bytes.Buffer
+	old := warnings
+	warnings = &warned
+	defer func() { warnings = old }()
+
+	if err := run([]string{"to", "G", "examples/modulates.txt"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(warned.String(), "may change key") {
+		t.Errorf("expected a warning, got %q", warned.String())
+	}
+	if strings.Contains(out.String(), "warning") {
+		t.Errorf("the warning must not end up in the transposed sheet:\n%s", out.String())
+	}
+
+	warned.Reset()
+	if err := run([]string{"to", "A", "examples/song.txt"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if warned.Len() != 0 {
+		t.Errorf("an ordinary song should not warn, got %q", warned.String())
+	}
+}
