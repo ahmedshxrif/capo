@@ -67,6 +67,8 @@ Nashville numbers write each chord as its place in the key. In G, `G C D Em` bec
 
 **It handles the awkward chords.** `F#m7`, `Bbmaj7`, `D/F#`, `Gsus4`, `C7b5`, `Edim`, bar lines and `x2` repeats.
 
+Lowercase notes and Unicode accidentals work too: `b♭` and `F♯m` are read as `Bb` and `F#m`. The output uses uppercase note names and ASCII flats and sharps.
+
 ## How the key is found
 
 Every major key has six chords that belong to it. capo scores each of the twelve keys by how many of the song's chords belong, counts the first and last chord for more, and picks the best. If the song starts and ends on the relative minor, it calls it minor.

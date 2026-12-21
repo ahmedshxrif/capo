@@ -17,6 +17,9 @@ func TestParseChord(t *testing.T) {
 		"G7b5":   {Root: "G", Quality: "7b5"},
 		"Cadd9":  {Root: "C", Quality: "add9"},
 		"Edim":   {Root: "E", Quality: "dim"},
+		"b♭maj7": {Root: "Bb", Quality: "maj7"},
+		"d/f♯":   {Root: "D", Bass: "F#"},
+		"g7♭5":   {Root: "G", Quality: "7b5"},
 	}
 	for text, want := range good {
 		got, ok := ParseChord(text)
@@ -24,7 +27,7 @@ func TestParseChord(t *testing.T) {
 			t.Errorf("ParseChord(%q) = %+v, %v; want %+v", text, got, ok, want)
 		}
 	}
-	for _, text := range []string{"Hello", "A-ha", "Am I", "H", "Cat", "Dance", "", "Go"} {
+	for _, text := range []string{"Hello", "A-ha", "Am I", "H", "Cat", "Dance", "", "Go", "♭", "♭m", "D/♭"} {
 		if _, ok := ParseChord(text); ok {
 			t.Errorf("ParseChord(%q) should not be a chord", text)
 		}
@@ -69,6 +72,14 @@ func TestChordsStayInTheirColumns(t *testing.T) {
 	got := TransposeSheet("G    C#   D", 1, false, true)
 	if got != "G#   D    D#" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestUnicodeAccidentalsAndLowercaseRoots(t *testing.T) {
+	sheet := "B♭    F♯m    c\nA lyric with a ♭ and F♯m\n[d/f♯]Sing [b♭]along"
+	want := "C     G#m    D\nA lyric with a ♭ and F♯m\n[E/G#]Sing [C]along"
+	if got := TransposeSheet(sheet, 2, false, true); got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

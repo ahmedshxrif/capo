@@ -6,6 +6,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -16,7 +17,8 @@ var (
 		"F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11, "Cb": 11,
 	}
 	// A chord is a root, an optional quality (m, maj7, sus4, dim, add9, 7b5 ...) and an optional bass note.
-	chordPattern = regexp.MustCompile(`^([A-G][#b]?)((?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?[0-9]*(?:(?:sus|add|maj|min|dim|aug|b|#|\+|-)[0-9]+)*)(?:/([A-G][#b]?))?$`)
+	chordPattern = regexp.MustCompile(`^([A-Ga-g][#b♯♭]?)((?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?[0-9]*(?:(?:sus|add|maj|min|dim|aug|[b#♭♯]|\+|-)[0-9]+)*)(?:/([A-Ga-g][#b♯♭]?))?$`)
+	accidentals  = strings.NewReplacer("♭", "b", "♯", "#")
 	bracketed    = regexp.MustCompile(`\[([^\]\s]+)\]`)
 	// Things that sit on a chord line without being chords: bar lines, repeats, "no chord".
 	// A ChordPro directive is a whole line such as {title: Harbour Road}. Only {key: G} is rewritten.
@@ -38,7 +40,14 @@ func ParseChord(token string) (chord Chord, ok bool) {
 	if m == nil {
 		return Chord{}, false
 	}
-	return Chord{Root: m[1], Quality: m[2], Bass: m[3]}, true
+	// Uppercase only the note letter: a flat is still b and m is not M.
+	note := func(s string) string {
+		if s == "" {
+			return ""
+		}
+		return strings.ToUpper(s[:1]) + accidentals.Replace(s[1:])
+	}
+	return Chord{Root: note(m[1]), Quality: accidentals.Replace(m[2]), Bass: note(m[3])}, true
 }
 
 // IsMinor reports whether the chord is a minor chord (Am, F#m7), as opposed to major or maj7.
@@ -181,7 +190,7 @@ func rewriteChordLine(line string, rewrite func(Chord) string) string {
 		if chord, ok := ParseChord(token); ok {
 			moved := rewrite(chord)
 			out.WriteString(moved)
-			debt += len(moved) - len(token)
+			debt += utf8.RuneCountInString(moved) - utf8.RuneCountInString(token)
 		} else {
 			out.WriteString(token)
 		}
