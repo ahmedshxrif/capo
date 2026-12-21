@@ -8,6 +8,9 @@ import (
 	"strings"
 )
 
+// Release builds can override this with -ldflags "-X main.version=...".
+var version = "dev"
+
 const usage = `capo: transpose chord sheets
 
   capo up <semitones> [file]     move every chord up (or down with a minus number)
@@ -15,6 +18,7 @@ const usage = `capo: transpose chord sheets
   capo fret <number> [file]      the shapes to play with a capo on that fret
   capo key [file]                guess the key of the song
   capo numbers [file]            show the chords as Nashville numbers in the song's key
+  capo --version                 print the build version
 
 Reads from the file, or from standard input when no file is given.
 Add --flats or --sharps to choose how notes are spelled.`
@@ -57,6 +61,10 @@ func run(args []string, stdout io.Writer) error {
 	}
 
 	switch command {
+	case "--version":
+		fmt.Fprintln(stdout, version)
+		return nil
+
 	case "key":
 		sheet, err := readSheet(arg(1))
 		if err != nil {

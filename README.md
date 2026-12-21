@@ -29,6 +29,9 @@ go install github.com/ahmedshxrif/capo@latest
 
 One small binary, no dependencies.
 
+Run `capo --version` to see which build you're using. It prints `dev` by default.
+To set a version when building from source, use `go build -ldflags "-X main.version=1.2.3"`.
+
 ## Commands
 
 | Command | What it does |
